@@ -4,6 +4,7 @@ langchain-tavily
 langgraph
 langgraph-checkpoint-postgres
 psycopg[binary]>=3.2
+psycopg_pool>=3.2
 python-dotenv
 reportlab>=4.2,<5
 requests
