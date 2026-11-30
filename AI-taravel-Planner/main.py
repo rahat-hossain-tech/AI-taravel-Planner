@@ -13,9 +13,9 @@ from datetime import date
 from typing import TypedDict, Annotated
 import operator
 
-import psycopg
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.postgres import PostgresSaver
+from psycopg_pool import ConnectionPool
 from langchain_core.messages import (
     AnyMessage,
     HumanMessage,
@@ -172,9 +172,16 @@ graph.add_edge("itinerary_agent", "final_agent")
 graph.add_edge("final_agent", END)
 
 
-# Persistent connection so both CLI and Streamlit can share the compiled app
-_conn = psycopg.connect(DATABASE_URL, autocommit=True)
-checkpointer = PostgresSaver(_conn)
+# The pool replaces connections closed by PostgreSQL or an idle network proxy.
+_pool = ConnectionPool(
+    conninfo=DATABASE_URL,
+    kwargs={"autocommit": True, "prepare_threshold": 0},
+    min_size=1,
+    max_size=10,
+    check=ConnectionPool.check_connection,
+)
+_pool.wait()
+checkpointer = PostgresSaver(_pool)
 checkpointer.setup()
 
 app = graph.compile(checkpointer=checkpointer)
